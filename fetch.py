@@ -41,8 +41,10 @@ def range_for(section,key,convert):
 ranges={k:range_for(*v) for k,v in {'sst':('sst','tmp',lambda x:x-273.15),'air':('atmos','tmp',lambda x:x-273.15),'wind':('atmos','wind',lambda x:x*1.943844),'wave':('wave','htsgw',lambda x:x)}.items()}
 obs=Observer(-36.8556,174.7653);solar=sun(obs,date=DAY,tzinfo=TZ)
 def lunar(fn):
- try:return fn(obs,date=DAY,tzinfo=TZ).strftime('%H:%M')
+ try:
+  event=fn(obs,date=DAY,tzinfo=TZ)
  except ValueError:return '—'
+ return event.strftime('%H:%M') if event is not None else '—'
 p=phase(DAY);names=['新月','峨眉月','上弦月','盈凸月','满月','亏凸月','下弦月','残月'];moon=names[int((p+1.75)//3.5)%8]
 data={'date':DAY.isoformat(),'tides':es,'blue_windows':active,'ranges':ranges,'sunrise':solar['sunrise'].strftime('%H:%M'),'sunset':solar['sunset'].strftime('%H:%M'),'moon':moon,'moonrise':lunar(moonrise),'moonset':lunar(moonset),'generated_at':datetime.now(TZ).isoformat(),'weather_updates':{k:v.get('updateTime') for k,v in weather.items()},'blue_method':'reference estimate: |half-cosine interpolated tide height derivative| >= 0.5 m/hour; NOT Global Tide fish activity','time_assumption':'Solot timezone-naive ftime interpreted as UTC; not yet validated against App','species_type':'static Auckland species list, not live fish detections','tide_source':'LINZ Auckland port, chart datum; not screenshot coordinate model'}
 (OUT/'latest.json').write_text(json.dumps(data,ensure_ascii=False,indent=2));print('Fetched report data for',DAY)
