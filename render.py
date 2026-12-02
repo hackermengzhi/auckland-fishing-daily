@@ -31,7 +31,7 @@ ps=[]
 for i in range(961):
  h=i/40;a,b=next((a,b) for a,b in zip(es,es[1:]) if a[0]<=h<=b[0]);u=(h-a[0])/(b[0]-a[0]);v=a[1]+(b[1]-a[1])*(1-math.cos(math.pi*u))/2;ps.append((X(h),Y(v)))
 ln(ps,'#527784',4)
-for a,b in data['blue_windows']:
+for a,b in (data['blue_windows'] if data.get('activity_status')=='verified' else []):
  ln([p for i,p in enumerate(ps) if a<=i/40<=b],'#32A9FF',6)
  for h in [a,b]:
   x,y=ps[min(960,round(h*40))];mins=round(h*60);label=f'{mins//60:02}:{mins%60:02}'

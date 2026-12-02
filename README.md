@@ -10,7 +10,7 @@ Reports are saved in `reports/` and as workflow artifacts. The freshly generated
 
 - Tides: LINZ Auckland annual CSV, local standard/daylight time and chart datum. This differs from the Global Tide screenshot's coordinate model and OLAT datum.
 - Curve: half-cosine interpolation between high/low predictions, not a direct minute-resolution hydrodynamic model.
-- Blue windows: **reference estimate** where the absolute interpolated tidal height change exceeds 0.5 m/hour. This is NOT the Global Tide fish activity algorithm, a measured feeding rate, or a validated catch probability. Previous preview boundaries were approximated from a screenshot; those constants are not used here.
+- Fish activity: no verified Global Tide activity feed is connected. Blue activity segments are omitted; an empty list means unavailable data, not zero activity. The previous tide-speed proxy was removed because it did not represent fish activity.
 - Weather and sea temperature: Solot `getweatherall` endpoint; response `ftime` without timezone is interpreted as UTC, an assumption still requiring App comparison. Raw update times are retained in JSON.
 - Sun/moon: Astral, Auckland location and Pacific/Auckland calendar date.
 - Fish list: static common Auckland target species, not live school observations or daily detections.

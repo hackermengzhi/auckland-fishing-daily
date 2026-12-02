@@ -21,14 +21,8 @@ for year in sorted({(DAY+timedelta(days=d)).year for d in [-1,0,1]}):
    if not row[i]:continue
    h,m=map(int,row[i].split(':'));es.append(((dt-DAY).days*24+h+m/60,float(row[i+1])))
 es.sort();assert len(es)>=8,'Missing surrounding tide predictions'
-# Half-cosine interpolation. Blue = absolute interpolated water-level change >=0.5 m/hour.
-def height_speed(h):
- a,b=next((a,b) for a,b in zip(es,es[1:]) if a[0]<=h<=b[0]);u=(h-a[0])/(b[0]-a[0]);return a[1]+(b[1]-a[1])*(1-math.cos(math.pi*u))/2,(b[1]-a[1])*math.pi*math.sin(math.pi*u)/(2*(b[0]-a[0]))
-active=[];start=None
-for minute in range(1441):
- on=abs(height_speed(minute/60)[1])>=.5
- if on and start is None:start=minute/60
- if start is not None and (not on or minute==1440):active.append((start,minute/60));start=None
+# No verified Global Tide activity feed: do not infer activity from tide speed.
+active=[]
 weather=get('https://solotapi.com/v1/forecast/getweatherall/rckq2fs7b').json()
 def range_for(section,key,convert):
  d=weather[section]['dataset'];vals=[]
@@ -46,5 +40,5 @@ def lunar(fn):
  except ValueError:return '—'
  return event.strftime('%H:%M') if event is not None else '—'
 p=phase(DAY);names=['新月','峨眉月','上弦月','盈凸月','满月','亏凸月','下弦月','残月'];moon=names[int((p+1.75)//3.5)%8]
-data={'date':DAY.isoformat(),'tides':es,'blue_windows':active,'ranges':ranges,'sunrise':solar['sunrise'].strftime('%H:%M'),'sunset':solar['sunset'].strftime('%H:%M'),'moon':moon,'moonrise':lunar(moonrise),'moonset':lunar(moonset),'generated_at':datetime.now(TZ).isoformat(),'weather_updates':{k:v.get('updateTime') for k,v in weather.items()},'blue_method':'reference estimate: |half-cosine interpolated tide height derivative| >= 0.5 m/hour; NOT Global Tide fish activity','time_assumption':'Solot timezone-naive ftime interpreted as UTC; not yet validated against App','species_type':'static Auckland species list, not live fish detections','tide_source':'LINZ Auckland port, chart datum; not screenshot coordinate model'}
+data={'date':DAY.isoformat(),'tides':es,'blue_windows':active,'ranges':ranges,'sunrise':solar['sunrise'].strftime('%H:%M'),'sunset':solar['sunset'].strftime('%H:%M'),'moon':moon,'moonrise':lunar(moonrise),'moonset':lunar(moonset),'generated_at':datetime.now(TZ).isoformat(),'weather_updates':{k:v.get('updateTime') for k,v in weather.items()},'activity_status':'unavailable','blue_method':None,'time_assumption':'Solot timezone-naive ftime interpreted as UTC; not yet validated against App','species_type':'static Auckland species list, not live fish detections','tide_source':'LINZ Auckland port, chart datum; not screenshot coordinate model'}
 (OUT/'latest.json').write_text(json.dumps(data,ensure_ascii=False,indent=2));print('Fetched report data for',DAY)
