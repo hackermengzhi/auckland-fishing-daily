@@ -1,5 +1,5 @@
-import csv,io,json,math,os
-from datetime import datetime,date,time,timedelta,timezone
+import json,os
+from datetime import datetime,date,timezone
 from zoneinfo import ZoneInfo
 from pathlib import Path
 import requests
@@ -10,19 +10,10 @@ TZ=ZoneInfo('Pacific/Auckland');DAY=date.fromisoformat(os.environ.get('REPORT_DA
 OUT=Path('reports');OUT.mkdir(exist_ok=True)
 def get(url):
  r=requests.get(url,timeout=45);r.raise_for_status();return r
-es=[]
-for year in sorted({(DAY+timedelta(days=d)).year for d in [-1,0,1]}):
- url=f'https://static.charts.linz.govt.nz/tide-tables/maj-ports/csv/Auckland%20{year}.csv'
- for row in csv.reader(io.StringIO(get(url).content.decode('utf-8-sig'))):
-  try:dt=date(int(row[3]),int(row[2]),int(row[0]))
-  except (ValueError,IndexError):continue
-  if abs((dt-DAY).days)>1:continue
-  for i in range(4,len(row)-1,2):
-   if not row[i]:continue
-   h,m=map(int,row[i].split(':'));es.append(((dt-DAY).days*24+h+m/60,float(row[i+1])))
-es.sort();assert len(es)>=8,'Missing surrounding tide predictions'
-# No verified Global Tide activity feed: do not infer activity from tide speed.
-active=[]
+from app_harmonics import predict
+from activity import hourly_activity
+params=json.loads(Path(__file__).with_name('auckland-harmonics.json').read_text())
+points,es=predict(DAY,params['hc'],params['datum'])
 weather=get('https://solotapi.com/v1/forecast/getweatherall/rckq2fs7b').json()
 def range_for(section,key,convert):
  d=weather[section]['dataset'];vals=[]
@@ -40,5 +31,6 @@ def lunar(fn):
  except ValueError:return '—'
  return event.strftime('%H:%M') if event is not None else '—'
 p=phase(DAY);names=['新月','峨眉月','上弦月','盈凸月','满月','亏凸月','下弦月','残月'];moon=names[int((p+1.75)//3.5)%8]
-data={'date':DAY.isoformat(),'tides':es,'blue_windows':active,'ranges':ranges,'sunrise':solar['sunrise'].strftime('%H:%M'),'sunset':solar['sunset'].strftime('%H:%M'),'moon':moon,'moonrise':lunar(moonrise),'moonset':lunar(moonset),'generated_at':datetime.now(TZ).isoformat(),'weather_updates':{k:v.get('updateTime') for k,v in weather.items()},'activity_status':'unavailable','blue_method':None,'time_assumption':'Solot timezone-naive ftime interpreted as UTC; not yet validated against App','species_type':'static Auckland species list, not live fish detections','tide_source':'LINZ Auckland port, chart datum; not screenshot coordinate model'}
+activity=hourly_activity(DAY,points,es,solar['sunrise'],solar['sunset'])
+data={'date':DAY.isoformat(),'tides':es,'tide_points':[(h,v) for h,v in points if 0<=h<=24],'blue_windows':activity['blue_windows'],'hourly_activity':activity['hourly_scores'],'lunar_day':activity['lunar_day'],'tide_class':activity['tide_class'],'ranges':ranges,'sunrise':solar['sunrise'].strftime('%H:%M'),'sunset':solar['sunset'].strftime('%H:%M'),'moon':moon,'moonrise':lunar(moonrise),'moonset':lunar(moonset),'generated_at':datetime.now(TZ).isoformat(),'weather_updates':{k:v.get('updateTime') for k,v in weather.items()},'activity_status':'verified','blue_method':'Global Tide 6.2.1 hourly environmental heuristic: score>=7/10; screenshot-checked 2026-11-25,12-02,12-03','time_assumption':'Solot timezone-naive ftime interpreted as UTC; not yet validated against App','species_type':'static Auckland species list, not live fish detections','tide_source':'Global Tide Auckland geohash rckq2fs7b harmonic coefficients, captured 2026-11-25; OLAT datum'}
 (OUT/'latest.json').write_text(json.dumps(data,ensure_ascii=False,indent=2));print('Fetched report data for',DAY)

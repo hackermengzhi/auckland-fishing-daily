@@ -27,15 +27,13 @@ for v in range(math.ceil(max(v for h,v in data["tides"]))+1):
  y=Y(v);tx(50,y-12,str(v),18,'#698FA4',EN);ln([(80,y),(87,y)],'#42697E',1)
 tx(48,317,'m',17,'#698FA4',EN)
 es=data["tides"]
-ps=[]
-for i in range(961):
- h=i/40;a,b=next((a,b) for a,b in zip(es,es[1:]) if a[0]<=h<=b[0]);u=(h-a[0])/(b[0]-a[0]);v=a[1]+(b[1]-a[1])*(1-math.cos(math.pi*u))/2;ps.append((X(h),Y(v)))
+ps=[(X(h),Y(v)) for h,v in data['tide_points']]
 ln(ps,'#527784',4)
 for a,b in (data['blue_windows'] if data.get('activity_status')=='verified' else []):
- ln([p for i,p in enumerate(ps) if a<=i/40<=b],'#32A9FF',6)
+ ln([p for i,p in enumerate(ps) if a<=data['tide_points'][i][0]<=b],'#32A9FF',6)
  for h in [a,b]:
-  x,y=ps[min(960,round(h*40))];mins=round(h*60);label=f'{mins//60:02}:{mins%60:02}'
-  tx(max(92,min(943,x-25)),y-40 if h==b else y+18,label,17,'#2495DF',EN)
+  x,y=ps[min(len(ps)-1,round(h*12))];mins=round(h*60);label=f'{mins//60:02}:{mins%60:02}'
+  tx(max(92,min(943,x-25)),y+18,label,17,'#2495DF',EN)
 for j,(h,v) in enumerate(es):
  if not 0<=h<24:continue
  high=v>es[j-1][1];mins=round(h*60);tm=f'{mins//60:02}:{mins%60:02}';x,y=X(h),Y(v)

@@ -8,9 +8,10 @@ Reports are saved in `reports/` and as workflow artifacts. The freshly generated
 
 ## Data and interpretation
 
-- Tides: LINZ Auckland annual CSV, local standard/daylight time and chart datum. This differs from the Global Tide screenshot's coordinate model and OLAT datum.
-- Curve: half-cosine interpolation between high/low predictions, not a direct minute-resolution hydrodynamic model.
-- Fish activity: no verified Global Tide activity feed is connected. Blue activity segments are omitted; an empty list means unavailable data, not zero activity. The previous tide-speed proxy was removed because it did not represent fish activity.
+- Tides: Global Tide's Auckland point (`rckq2fs7b`), using its 13 harmonic coefficient pairs captured on 2026-11-25, OLAT datum. Coefficients describe a fixed geographic model; they are bundled, not a fresh daily observation. The independently expressed harmonic calculation includes nodal corrections and inferred minor constituents.
+- Curve: five-minute harmonic predictions, replacing the former LINZ extrema and half-cosine curve. High/low times and displayed heights match the supplied App screens for 2026-11-25, 2026-12-02 and 2026-12-03.
+- Blue activity segments: hourly score >=7/10, using the Global Tide 6.2.1 seasonal, lunar tide-class, tidal-stage and daylight weighting rules. Five-minute tidal-stage/light weights are averaged per hour. Hour boundaries match the supplied iOS screenshots and the Dec 3 live phone view; the rules were inspected in the publicly distributed Android version, not extracted from iOS. The former 0.5 m/hour proxy has been removed.
+- Activity is an environmental heuristic, not measured feeding, live fish schools, or a catch probability. The seasonal table follows the App's calendar as written, without substituting southern-hemisphere assumptions. Screenshot regression checks cover the three dates above; they are not a guarantee of parity with every App version or future date.
 - Weather and sea temperature: Solot `getweatherall` endpoint; response `ftime` without timezone is interpreted as UTC, an assumption still requiring App comparison. Raw update times are retained in JSON.
 - Sun/moon: Astral, Auckland location and Pacific/Auckland calendar date.
 - Fish list: static common Auckland target species, not live school observations or daily detections.
